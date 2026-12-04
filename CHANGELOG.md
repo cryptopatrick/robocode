@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+ - *Breaking* **Radar realism is now opt-in**: buildings block the radar only with `cargo robocode battle --urban --radar-realism`, the viewer's *Radar realism* toggle (shown once *Urban* is ticked) or `BattleConfig::radar_realism: true`. It is off by default, so urban battles now let the radar see through buildings, as in Robocode, and their results change. The centre-line rule itself is unchanged. `--radar-realism` without `--urban` is a usage error (exit 2).
+ - The recorded `beam` follows the setting: cut off at buildings with radar realism, the full swept sector without it.
+ - Recording header: optional `"radar_realism": true`, written only when on. The recording version stays 2. Older urban recordings have no field but were made with buildings blocking the radar; viewers only draw the recorded beam, so they replay as before.
+ - *Breaking* `BattleConfig` has a new field `radar_realism`, and the wasm `run_battle` and `LiveBattle` take a new last argument `radar_realism`.
+
 ## v0.7.0 - 2026-11-19
  - *Breaking* **Realistic bullets are the default everywhere**: the library's `BattleConfig::default()`, the CLI and the web. In realistic mode every bullet flies 300 px per turn whatever its power (`REALISTIC_BULLET_SPEED`). Power still sets damage, gun heat, energy cost and hit bonus, all unchanged.
  - *Breaking* `rules::bullet_speed` now takes a mode: `bullet_speed(power, mode)`.

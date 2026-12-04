@@ -272,11 +272,19 @@ struct ScanCase {
     robots: [Point; 2],
     /// (radar heading before the turn, sweep), per robot.
     radars: [(f64, f64); 2],
+    /// Whether buildings block the radar (`BattleConfig::radar_realism`).
+    realism: bool,
 }
 
 impl ScanCase {
     fn field(&self) -> Battlefield {
         Battlefield::new(self.width, self.height)
+    }
+
+    /// The buildings that block the radar: all of them with radar realism,
+    /// none without.
+    fn blockers(&self) -> &[Rect] {
+        if self.realism { &self.buildings } else { &[] }
     }
 
     /// Robots inside the field, clear of every building by more than a
@@ -365,6 +373,8 @@ impl Arbitrary for ScanCase {
                 buildings,
                 robots: [a, b],
                 radars: [a_radar, b_radar],
+                // Mostly on: the blocked case is the one with geometry to get wrong.
+                realism: u8::arbitrary(g) % 4 != 0,
             };
             if case.valid() {
                 return case;
@@ -398,8 +408,11 @@ fn run_scan_turn(
             robot
         })
         .collect();
-    let config =
-        BattleConfig { battlefield: c.field(), ..BattleConfig::default() };
+    let config = BattleConfig {
+        battlefield: c.field(),
+        radar_realism: c.realism,
+        ..BattleConfig::default()
+    };
     let mut battle = BattleState::new(config, robots);
     battle.terrain =
         Terrain { buildings: c.buildings.clone(), roads: Vec::new() };
@@ -420,7 +433,7 @@ fn beam_of(robot: &RobotState, c: &ScanCase) -> Vec<Point> {
         robot.position,
         robot.last_radar_heading,
         sweep,
-        &c.buildings,
+        c.blockers(),
         &c.field(),
     )
 }
@@ -547,7 +560,7 @@ fn scan_line_of_sight_matches_shared_function() {
                     .iter()
                     .any(|s| s.scanner == a.id && s.target == b.id);
                 let sight =
-                    line_of_sight(a.position, b.position, &c.buildings);
+                    line_of_sight(a.position, b.position, c.blockers());
                 if scanned != sight {
                     return TestResult::error(format!(
                         "robot {} -> {}: scanned {scanned}, line of sight {sight}",

@@ -19,6 +19,9 @@ pub struct BattleConfig {
     pub battlefield: Battlefield,
     pub gun_cooling_rate: f64,
     pub bullet_mode: rules::BulletMode,
+    /// Buildings block the radar (centre-line rule). Off by default: the radar
+    /// sees through buildings, as in Robocode. Does nothing without buildings.
+    pub radar_realism: bool,
 }
 
 impl Default for BattleConfig {
@@ -27,6 +30,7 @@ impl Default for BattleConfig {
             battlefield: Battlefield::from_ratio(Ratio::R4x3),
             gun_cooling_rate: rules::GUN_COOLING_RATE,
             bullet_mode: rules::BulletMode::default(),
+            radar_realism: false,
         }
     }
 }
@@ -504,11 +508,18 @@ impl BattleState {
     /// Radar scan: each living robot detects every other living robot within
     /// [`rules::RADAR_SCAN_RADIUS`] whose body overlaps the arc its radar swept
     /// this turn. Simplification of Java's arc/bounding-box test: the body is
-    /// treated as a circle of the robot's radius. Centre-line rule: the scan
+    /// treated as a circle of the robot's radius. With
+    /// [`BattleConfig::radar_realism`] the centre-line rule applies: the scan
     /// also needs a clear line of sight between the two robots' centres, so any
-    /// building touching that segment (even a grazed corner) blocks it.
+    /// building touching that segment (even a grazed corner) blocks it, and the
+    /// recorded beam is cut off at buildings too.
     fn scan(&mut self, events: &mut TurnEvents) {
         let with_beams = !self.terrain.buildings.is_empty();
+        let blockers: &[Rect] = if self.config.radar_realism {
+            &self.terrain.buildings
+        } else {
+            &[]
+        };
         let mut beams = Vec::new();
         for a in &self.robots {
             if !a.alive {
@@ -525,7 +536,7 @@ impl BattleState {
                     a.position,
                     a.last_radar_heading,
                     sweep,
-                    &self.terrain.buildings,
+                    blockers,
                     &self.config.battlefield,
                 ));
             }
@@ -546,11 +557,7 @@ impl BattleState {
                 let rel =
                     normalize_relative_angle(bearing - a.last_radar_heading);
                 if arc_overlaps(sweep, rel, half_width)
-                    && line_of_sight(
-                        a.position,
-                        b.position,
-                        &self.terrain.buildings,
-                    )
+                    && line_of_sight(a.position, b.position, blockers)
                 {
                     events.scans.push(ScannedRobot {
                         scanner: a.id,

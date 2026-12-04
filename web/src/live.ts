@@ -10,7 +10,7 @@ export interface Frame {
 }
 
 /** The stream's first line (`recording::header_json`). */
-export type LiveHeader = Pick<Recording, 'format' | 'version' | 'robots' | 'battlefield' | 'tanks' | 'bullets'>;
+export type LiveHeader = Pick<Recording, 'format' | 'version' | 'robots' | 'battlefield' | 'tanks' | 'bullets' | 'radar_realism'>;
 
 function provisionalOutcome(turns: TurnSnapshot[]): Recording['outcome'] {
   const last = turns[turns.length - 1];
@@ -33,7 +33,7 @@ export function appendFrames(rec: Recording, frames: Frame[]): Recording {
 
 /** Messages to the engine worker. `tps: null` means as fast as possible. */
 export type ToWorker =
-  | { type: 'start'; robots: string[]; width: number; height: number; maxTurns: number; urban: boolean; tanks: TankId[]; bullets: BulletMode; tps: number | null }
+  | { type: 'start'; robots: string[]; width: number; height: number; maxTurns: number; urban: boolean; radarRealism: boolean; tanks: TankId[]; bullets: BulletMode; tps: number | null }
   | { type: 'pause' }
   | { type: 'resume' }
   | { type: 'step' }

@@ -19,6 +19,8 @@ pub struct BattleArgs {
     pub live: bool,
     /// The fixed urban map: buildings block tanks and bullets.
     pub urban: bool,
+    /// Buildings block the radar (needs `urban`).
+    pub radar_realism: bool,
     /// `realistic` or `arcade`; checked in `run` and `compile`.
     pub bullets: String,
     pub output: Option<PathBuf>,
@@ -84,6 +86,7 @@ fn battle_program(
     turns: u64,
     rounds: u32,
     urban: bool,
+    radar_realism: bool,
     bullets: robocode::BulletMode,
 ) -> String {
     let mut src =
@@ -119,7 +122,7 @@ fn battle_program(
     let bullets_variant = format!("{bullets:?}");
     src.push_str(&format!(
         "    ];\n\
-         \x20   let config = robocode::physics::BattleConfig {{ battlefield: robocode::Battlefield::new({width:?}, {height:?}), bullet_mode: robocode::BulletMode::{mode}, ..Default::default() }};\n\
+         \x20   let config = robocode::physics::BattleConfig {{ battlefield: robocode::Battlefield::new({width:?}, {height:?}), bullet_mode: robocode::BulletMode::{mode}, radar_realism: {radar_realism}, ..Default::default() }};\n\
          \x20   let mut battle = robocode::runner::Battle::new(config, &robocode::roster::spawns({n}, {width:?}, {height:?}), robots);\n\
          {terrain}\
          \x20   battle\n\
@@ -233,6 +236,11 @@ pub fn compile(args: &BattleArgs) -> Result<Compiled, Failure> {
             "--live plays one round; drop --rounds (or run without --live)",
         ));
     }
+    if args.radar_realism && !args.urban {
+        return Err(Failure::usage(
+            "--radar-realism needs a map: add --urban",
+        ));
+    }
     let bullets = args
         .bullets
         .parse::<robocode::BulletMode>()
@@ -255,6 +263,7 @@ pub fn compile(args: &BattleArgs) -> Result<Compiled, Failure> {
         args.turns,
         args.rounds,
         args.urban,
+        args.radar_realism,
         bullets,
     );
     let project =

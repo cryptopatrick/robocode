@@ -69,6 +69,9 @@ enum Command {
         /// Fight on the fixed urban map: buildings stop tanks and absorb bullets.
         #[arg(long)]
         urban: bool,
+        /// Buildings block the radar: a robot is scanned only if the line between the two centres misses every building. Needs --urban.
+        #[arg(long, requires = "urban")]
+        radar_realism: bool,
         /// Bullet speed: "realistic" (fast, 300 px/turn) or "arcade" (classic Robocode: 20 - 3 x power).
         #[arg(long, default_value = "realistic")]
         bullets: String,
@@ -185,6 +188,7 @@ fn main() -> ExitCode {
             verbose,
             live,
             urban,
+            radar_realism,
             bullets,
             tps,
             robocode_path,
@@ -217,6 +221,7 @@ fn main() -> ExitCode {
                         rounds,
                         live,
                         urban,
+                        radar_realism,
                         bullets,
                         output,
                         verbose,
@@ -294,6 +299,27 @@ mod tests {
             "a.rs",
         ]);
         assert!(r.is_err());
+    }
+
+    #[test]
+    fn radar_realism_needs_urban() {
+        let parse = |argv: &[&str]| Cli::try_parse_from(argv).map(|_| ());
+        let err = parse(&["robocode", "battle", "a.rs", "--radar-realism"])
+            .unwrap_err();
+        assert_eq!(
+            err.kind(),
+            clap::error::ErrorKind::MissingRequiredArgument
+        );
+        assert!(
+            parse(&[
+                "robocode",
+                "battle",
+                "a.rs",
+                "--urban",
+                "--radar-realism"
+            ])
+            .is_ok()
+        );
     }
 
     #[test]

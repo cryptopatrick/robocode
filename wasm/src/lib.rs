@@ -28,6 +28,8 @@ pub struct BattleSpec {
     pub tanks: Vec<String>,
     /// How fast bullets fly; recorded in the header.
     pub bullets: BulletMode,
+    /// Buildings block the radar. Needs `urban`.
+    pub radar_realism: bool,
 }
 
 /// Builds the battle described by `spec`, checking it like the viewer does.
@@ -45,9 +47,13 @@ fn build_battle(spec: &BattleSpec) -> Result<Battle, String> {
         })
         .collect::<Result<Vec<_>, _>>()?;
     recording::validate_setup(n, spec.width, spec.height, spec.max_turns)?;
+    if spec.radar_realism && !spec.urban {
+        return Err("radar realism needs the urban map".to_string());
+    }
     let config = BattleConfig {
         battlefield: Battlefield::new(spec.width, spec.height),
         bullet_mode: spec.bullets,
+        radar_realism: spec.radar_realism,
         ..BattleConfig::default()
     };
     let mut battle = Battle::new(
@@ -67,6 +73,7 @@ pub fn record_battle(spec: &BattleSpec) -> Result<String, String> {
     Ok(recording::record(build_battle(spec)?, spec.max_turns))
 }
 
+#[allow(clippy::too_many_arguments)]
 fn spec_from_csv(
     robots_csv: &str,
     width: f64,
@@ -75,6 +82,7 @@ fn spec_from_csv(
     urban: bool,
     tanks_csv: &str,
     bullets: &str,
+    radar_realism: bool,
 ) -> Result<BattleSpec, String> {
     let list = |csv: &str| -> Vec<String> {
         csv.split(',')
@@ -95,6 +103,7 @@ fn spec_from_csv(
         max_turns: max_turns as u64,
         urban,
         bullets,
+        radar_realism,
     })
 }
 
@@ -107,6 +116,7 @@ pub struct LiveBattle {
 #[wasm_bindgen]
 impl LiveBattle {
     /// Same robots and checks as [`run_battle`]; throws on a bad setup.
+    #[allow(clippy::too_many_arguments)]
     #[wasm_bindgen(constructor)]
     pub fn new(
         robots_csv: &str,
@@ -116,9 +126,17 @@ impl LiveBattle {
         urban: bool,
         tanks_csv: &str,
         bullets: &str,
+        radar_realism: bool,
     ) -> Result<LiveBattle, JsError> {
         Self::create(
-            robots_csv, width, height, max_turns, urban, tanks_csv, bullets,
+            robots_csv,
+            width,
+            height,
+            max_turns,
+            urban,
+            tanks_csv,
+            bullets,
+            radar_realism,
         )
         .map_err(|e| JsError::new(&e))
     }
@@ -155,6 +173,7 @@ impl LiveBattle {
 
 impl LiveBattle {
     /// Native constructor (errors as strings).
+    #[allow(clippy::too_many_arguments)]
     pub fn create(
         robots_csv: &str,
         width: f64,
@@ -163,9 +182,17 @@ impl LiveBattle {
         urban: bool,
         tanks_csv: &str,
         bullets: &str,
+        radar_realism: bool,
     ) -> Result<LiveBattle, String> {
         let spec = spec_from_csv(
-            robots_csv, width, height, max_turns, urban, tanks_csv, bullets,
+            robots_csv,
+            width,
+            height,
+            max_turns,
+            urban,
+            tanks_csv,
+            bullets,
+            radar_realism,
         )?;
         Ok(LiveBattle {
             session: LiveSession::new(build_battle(&spec)?, spec.max_turns),
@@ -222,6 +249,7 @@ pub fn robot_names() -> String {
 }
 
 /// Native twin of [`run_battle`] (errors as strings).
+#[allow(clippy::too_many_arguments)]
 pub fn run_battle_native(
     robots_csv: &str,
     width: f64,
@@ -230,16 +258,26 @@ pub fn run_battle_native(
     urban: bool,
     tanks_csv: &str,
     bullets: &str,
+    radar_realism: bool,
 ) -> Result<String, String> {
     record_battle(&spec_from_csv(
-        robots_csv, width, height, max_turns, urban, tanks_csv, bullets,
+        robots_csv,
+        width,
+        height,
+        max_turns,
+        urban,
+        tanks_csv,
+        bullets,
+        radar_realism,
     )?)
 }
 
 /// Runs a battle; `robots_csv` is a comma-separated list of robot names and
 /// `tanks_csv` one of tank ids (empty for none). `bullets` is `"realistic"` or
-/// `"arcade"`; empty means realistic.
+/// `"arcade"`; empty means realistic. `radar_realism` makes buildings block
+/// the radar and needs `urban`.
 /// Throws a JS `Error` with a readable message if the setup is invalid.
+#[allow(clippy::too_many_arguments)]
 #[wasm_bindgen]
 pub fn run_battle(
     robots_csv: &str,
@@ -249,9 +287,17 @@ pub fn run_battle(
     urban: bool,
     tanks_csv: &str,
     bullets: &str,
+    radar_realism: bool,
 ) -> Result<String, JsError> {
     run_battle_native(
-        robots_csv, width, height, max_turns, urban, tanks_csv, bullets,
+        robots_csv,
+        width,
+        height,
+        max_turns,
+        urban,
+        tanks_csv,
+        bullets,
+        radar_realism,
     )
     .map_err(|e| JsError::new(&e))
 }

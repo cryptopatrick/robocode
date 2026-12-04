@@ -48,11 +48,11 @@ The engine advances a battle **one turn at a time**. On every turn, each robot d
 
 ## Radar and buildings
 
-A scan finds a robot if the robot's body overlaps the swept arc and within range, and, on a map with buildings, the **centre line** between the two robot centres is clear: `line_of_sight(from, to, buildings)` (`src/geometry.rs`) is true only if no building touches that segment. The rule looks at centres, not bodies, so a robot partly behind a corner can be scanned while one whose centre is hidden is not. Open arenas have no buildings, so scans there are unchanged.
+A scan finds a robot if the robot's body overlaps the swept arc and within range. With **radar realism** (`BattleConfig::radar_realism`, `--radar-realism`, off by default) on a map with buildings, the **centre line** between the two robot centres is clear: `line_of_sight(from, to, buildings)` (`src/geometry.rs`) is true only if no building touches that segment. The rule looks at centres, not bodies, so a robot partly behind a corner can be scanned while one whose centre is hidden is not. Without radar realism, and in open arenas, buildings never block a scan.
 
-`physics::radar::radar_beam` computes the polygon the radar swept this turn and could see, from the same geometry: the swept sector widened by a robot's radius (a robot is scanned if any part of it overlaps the sweep), clipped to the field, and cut off at the first building on each ray. The engine records it (recording v2, urban battles only) and the viewer draws it as recorded; the viewer does not recompute it. A property test checks that every scanned robot's centre lies inside the beam.
+`physics::radar::radar_beam` computes the polygon the radar swept this turn and could see, from the same geometry: the swept sector widened by a robot's radius (a robot is scanned if any part of it overlaps the sweep), clipped to the field, and, with radar realism, cut off at the first building on each ray. The engine records it (recording v2, urban battles only) and the viewer draws it as recorded; the viewer does not recompute it. A property test checks that every scanned robot's centre lies inside the beam.
 
-Consequence for robots: a scan result describes the last time the robot was seen with a clear line. A target that moves behind a building drops out of the scan, and the robot's `Observation` target gets older (`age` grows). A robot that fires only on a fresh target (`age == 0`), as SafeShooter does, may never see its opponent on an urban map and so never fire.
+Consequence for robots under radar realism: a scan result describes the last time the robot was seen with a clear line. A target that moves behind a building drops out of the scan, and the robot's `Observation` target gets older (`age` grows). A robot that fires only on a fresh target (`age == 0`), as SafeShooter does, may never see its opponent on an urban map and so never fire.
 
 ## Time budgets (optional)
 

@@ -86,3 +86,30 @@ describe('NewBattle bullet picker', () => {
     expect(onRun).toHaveBeenCalledWith(expect.objectContaining({ bullets: 'arcade' }));
   });
 });
+
+describe('NewBattle radar realism', () => {
+  const setup = (onRun = vi.fn()) => {
+    render(<NewBattle names={['A', 'B']} onRun={onRun} sizeOf={sizeOf} ratios={Object.keys(sizes)} />);
+    return onRun;
+  };
+
+  it('is only offered with Urban, and off by default', () => {
+    const onRun = setup();
+    expect(screen.queryByLabelText(/Radar realism/)).toBeNull();
+    fireEvent.click(screen.getByLabelText(/Urban/));
+    expect((screen.getByLabelText(/Radar realism/) as HTMLInputElement).checked).toBe(false);
+    fireEvent.click(screen.getByText('Run battle'));
+    expect(onRun).toHaveBeenCalledWith(expect.objectContaining({ urban: true, radarRealism: false }));
+  });
+
+  it('reaches onRun when ticked, and is dropped when Urban is unticked', () => {
+    const onRun = setup();
+    fireEvent.click(screen.getByLabelText(/Urban/));
+    fireEvent.click(screen.getByLabelText(/Radar realism/));
+    fireEvent.click(screen.getByText('Run battle'));
+    expect(onRun).toHaveBeenLastCalledWith(expect.objectContaining({ urban: true, radarRealism: true }));
+    fireEvent.click(screen.getByLabelText(/Urban/));
+    fireEvent.click(screen.getByText('Run battle'));
+    expect(onRun).toHaveBeenLastCalledWith(expect.objectContaining({ urban: false, radarRealism: false }));
+  });
+});
