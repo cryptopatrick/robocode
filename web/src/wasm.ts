@@ -16,8 +16,8 @@ export function robotNames(): string[] {
 }
 
 /** Runs a whole battle. Throws an Error with a readable message on bad input. */
-export function runBattle(robots: string[], width: number, height: number, maxTurns: number, urban = false, tanks: TankId[] = [], bullets: BulletMode = 'realistic'): Recording {
-  return parseRecording(run_battle(robots.join(','), width, height, maxTurns, urban, tanks.join(','), bullets));
+export function runBattle(robots: string[], width: number, height: number, maxTurns: number, urban = false, tanks: TankId[] = [], bullets: BulletMode = 'realistic', radarRealism = false): Recording {
+  return parseRecording(run_battle(robots.join(','), width, height, maxTurns, urban, tanks.join(','), bullets, radarRealism));
 }
 
 /** The battlefield ratios the engine offers, in picker order. */

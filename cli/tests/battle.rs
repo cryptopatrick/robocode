@@ -329,6 +329,35 @@ fn urban_battle_records_the_city_and_plain_battle_does_not() {
 }
 
 #[test]
+fn radar_realism_is_recorded_only_when_on() {
+    let dir = temp_dir("radar-realism");
+    new_robot(&dir, "bot");
+    let run = |name: &str, extra: &[&str]| {
+        let mut argv = vec!["battle", "bot.rs", "--urban", "--turns", "20"];
+        argv.extend_from_slice(extra);
+        argv.extend_from_slice(&["--output", name, "--no-open"]);
+        let out = tool(&argv, &dir);
+        assert!(out.status.success(), "{}", stderr(&out));
+        std::fs::read_to_string(dir.join(name)).unwrap()
+    };
+    assert!(
+        run("on.json", &["--radar-realism"])
+            .contains(r#""radar_realism":true"#)
+    );
+    assert!(!run("off.json", &[]).contains("radar_realism"));
+}
+
+#[test]
+fn radar_realism_without_a_map_exits_2() {
+    let dir = temp_dir("radar-realism-no-map");
+    new_robot(&dir, "bot");
+    let out =
+        tool(&["battle", "bot.rs", "--radar-realism", "--no-open"], &dir);
+    assert_eq!(out.status.code(), Some(2));
+    assert!(stderr(&out).contains("--urban"), "{}", stderr(&out));
+}
+
+#[test]
 fn bullets_flag_picks_the_mode_and_defaults_to_realistic() {
     let dir = temp_dir("bullets");
     new_robot(&dir, "bot");

@@ -95,15 +95,25 @@ fn angle_to_point(from: Point, to: Point) -> f64 {
 }
 
 /// Both robots sweep their radar (20 deg, centred on the bearing) across the
-/// other; returns the (a sees b, b sees a) pair.
+/// other, with radar realism on; returns the (a sees b, b sees a) pair.
 fn mutual_scan(a: Point, b: Point, buildings: Vec<Rect>) -> (bool, bool) {
+    mutual_scan_with(a, b, buildings, true)
+}
+
+fn mutual_scan_with(
+    a: Point,
+    b: Point,
+    buildings: Vec<Rect>,
+    radar_realism: bool,
+) -> (bool, bool) {
     let mut ra = RobotState::new(0, a);
     ra.radar_heading = (angle_to_point(a, b) - 10.0).rem_euclid(360.0);
     ra.set_turn_radar_right(20.0);
     let mut rb = RobotState::new(1, b);
     rb.radar_heading = (angle_to_point(b, a) - 10.0).rem_euclid(360.0);
     rb.set_turn_radar_right(20.0);
-    let mut battle = BattleState::new(big_field(), vec![ra, rb]);
+    let config = BattleConfig { radar_realism, ..big_field() };
+    let mut battle = BattleState::new(config, vec![ra, rb]);
     battle.terrain.buildings = buildings;
     let scans = battle.step().scans;
     (
@@ -149,4 +159,39 @@ fn grazing_a_corner_is_blocked() {
         assert!(!line_of_sight(a, b, &[corner]), "{corner:?}");
         assert_eq!(mutual_scan(a, b, vec![corner]), (false, false));
     }
+}
+
+#[test]
+fn without_radar_realism_buildings_do_not_block() {
+    let (a, b) = (Point::new(200.0, 300.0), Point::new(600.0, 300.0));
+    let wall = vec![Rect::new(380.0, 280.0, 40.0, 40.0)];
+    assert_eq!(mutual_scan_with(a, b, wall, false), (true, true));
+}
+
+#[test]
+fn radar_realism_is_off_by_default() {
+    assert!(!BattleConfig::default().radar_realism);
+}
+
+#[test]
+fn without_radar_realism_the_beam_ignores_buildings() {
+    // A building right in front of the scanner: with realism the beam stops at
+    // it, without it the beam reaches past it.
+    let a = Point::new(1000.0, 1000.0);
+    let wall = Rect::new(950.0, 900.0, 100.0, 20.0);
+    let reach = |realism: bool| {
+        let mut scanner = RobotState::new(0, a);
+        scanner.set_turn_radar_right(10.0);
+        let config = BattleConfig { radar_realism: realism, ..big_field() };
+        let mut battle = BattleState::new(config, vec![scanner]);
+        battle.terrain.buildings = vec![wall];
+        battle.step();
+        battle.robots[0]
+            .beam
+            .iter()
+            .map(|p| ((p.x - a.x).powi(2) + (p.y - a.y).powi(2)).sqrt())
+            .fold(0.0, f64::max)
+    };
+    assert!(reach(true) < 120.0, "with realism {}", reach(true));
+    assert!(reach(false) > 1000.0, "without realism {}", reach(false));
 }

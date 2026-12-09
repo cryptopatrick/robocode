@@ -409,6 +409,11 @@ impl Battle {
         self.state.config.bullet_mode
     }
 
+    /// Whether buildings block this battle's radar scans.
+    pub fn radar_realism(&self) -> bool {
+        self.state.config.radar_realism
+    }
+
     pub fn state(&self) -> &BattleState {
         &self.state
     }

@@ -17,8 +17,11 @@ fn arcade() -> BattleConfig {
 fn battle(names: &[&str], width: f64, height: f64, urban: bool) -> Battle {
     let robots =
         names.iter().map(|n| roster::built_in(n).expect("built-in")).collect();
+    // Urban traces keep buildings blocking the radar, as they did before
+    // radar realism became opt-in.
     let config = BattleConfig {
         battlefield: Battlefield::new(width, height),
+        radar_realism: urban,
         ..arcade()
     };
     let mut b = Battle::new(

@@ -22,6 +22,7 @@ cargo robocode battle hunter.rs --vs Circler --rounds 10       # each round's wi
 cargo robocode battle hunter.rs --vs Circler --live            # runs while you watch (30 turns/s)
 cargo robocode battle hunter.rs --live --tps max               # live, as fast as possible
 cargo robocode battle hunter.rs --urban                         # fight on the city map (buildings block tanks and bullets)
+cargo robocode battle hunter.rs --urban --radar-realism         # ...and buildings block the radar too (needs --urban)
 cargo robocode battle hunter.rs --bullets arcade                # classic Robocode bullet speed (default: realistic)
 cargo robocode battle hunter.rs --output battle.json --no-open   # just save the recording
 cargo robocode battle hunter.rs --no-open --glb battle.glb      # save the battle as a 3D scene

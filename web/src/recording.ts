@@ -91,6 +91,8 @@ export interface Recording {
   tanks?: string[];
   /** Bullet speed model. Absent in recordings made before bullet modes: those are arcade. */
   bullets?: BulletMode;
+  /** True when buildings blocked the radar. Absent means off (only written when on). */
+  radar_realism?: boolean;
   turns: TurnSnapshot[];
   decisions: (Decision | null)[][];
   outcome: { winner: number | null; turns: number; energies: number[] };

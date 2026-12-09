@@ -12,6 +12,7 @@ fn spec(robots: &[&str]) -> BattleSpec {
         tanks: vec![],
         // Arcade: the fingerprint and live-stream tests predate bullet modes.
         bullets: BulletMode::Arcade,
+        radar_realism: false,
     }
 }
 
@@ -143,6 +144,7 @@ fn live_battle_streams_the_same_battle() {
         false,
         "",
         "arcade",
+        false,
     )
     .unwrap();
     let header: Value = serde_json::from_str(&live.header()).unwrap();
@@ -192,9 +194,8 @@ fn an_urban_recording_carries_its_terrain_and_an_empty_one_does_not() {
 
 #[test]
 fn bullets_are_absorbed_in_an_urban_battle() {
-    // Buildings block the radar, so a robot that fires only at scanned targets
-    // (SafeShooter) never shoots here. Circler fires on its own and one of its
-    // bullets meets a building.
+    // Circler fires without needing a scan, and one of its bullets meets a
+    // building.
     let urban = BattleSpec { urban: true, ..spec(&["Circler", "Spinner"]) };
     let json: Value =
         serde_json::from_str(&record_battle(&urban).unwrap()).unwrap();
@@ -228,6 +229,7 @@ fn run_battle_passes_tanks() {
         false,
         "merkava,k2",
         "",
+        false,
     )
     .unwrap();
     assert!(json.contains(r#""tanks":["merkava","k2"]"#));
@@ -239,6 +241,7 @@ fn run_battle_passes_tanks() {
         false,
         "",
         "",
+        false,
     )
     .unwrap();
     assert!(!none.contains("\"tanks\""));
@@ -255,6 +258,7 @@ fn run_battle_passes_bullets() {
             false,
             "",
             bullets,
+            false,
         )
     };
     assert!(run("arcade").unwrap().contains(r#""bullets":"arcade""#));
@@ -262,4 +266,26 @@ fn run_battle_passes_bullets() {
     // Empty means realistic.
     assert!(run("").unwrap().contains(r#""bullets":"realistic""#));
     assert!(run("laser").is_err());
+}
+
+#[test]
+fn radar_realism_is_recorded_and_needs_the_urban_map() {
+    let on = BattleSpec {
+        urban: true,
+        radar_realism: true,
+        max_turns: 20,
+        ..spec(&["SafeShooter", "Spinner"])
+    };
+    let json: Value =
+        serde_json::from_str(&record_battle(&on).unwrap()).unwrap();
+    assert_eq!(json["radar_realism"], Value::Bool(true));
+    let off = BattleSpec { radar_realism: false, ..on.clone() };
+    let json: Value =
+        serde_json::from_str(&record_battle(&off).unwrap()).unwrap();
+    assert!(json.get("radar_realism").is_none());
+    let no_map = BattleSpec { urban: false, ..on };
+    assert_eq!(
+        record_battle(&no_map).unwrap_err(),
+        "radar realism needs the urban map"
+    );
 }

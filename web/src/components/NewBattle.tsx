@@ -11,6 +11,8 @@ export interface BattleSetup {
   height: number;
   maxTurns: number;
   urban: boolean;
+  /** Buildings block the radar. Only ever true with `urban`. */
+  radarRealism: boolean;
   bullets: BulletMode;
 }
 
@@ -31,6 +33,7 @@ export default function NewBattle({ names, onRun, sizeOf = ratioSize, ratios = R
   const [arena, setArena] = useState(ratios[0]);
   const [maxTurns, setMaxTurns] = useState(5000);
   const [urban, setUrban] = useState(false);
+  const [radarRealism, setRadarRealism] = useState(false);
   const [bullets, setBullets] = useState<BulletMode>('realistic');
 
   const setTank = (i: number, id: TankId) => setTanks(tanks.map((t, j) => (j === i ? id : t)));
@@ -43,7 +46,7 @@ export default function NewBattle({ names, onRun, sizeOf = ratioSize, ratios = R
       onSubmit={(e) => {
         e.preventDefault();
         const [width, height] = sizeOf(arena);
-        onRun({ robots, tanks, width, height, maxTurns, urban, bullets });
+        onRun({ robots, tanks, width, height, maxTurns, urban, radarRealism: urban && radarRealism, bullets });
       }}
     >
       {robots.map((r, i) => (
@@ -119,6 +122,12 @@ export default function NewBattle({ names, onRun, sizeOf = ratioSize, ratios = R
         <input type="checkbox" checked={urban} onChange={(e) => setUrban(e.target.checked)} />
         Urban (buildings block tanks and bullets)
       </label>
+      {urban && (
+        <label className="flex items-center gap-2 text-xs text-slate-600">
+          <input type="checkbox" checked={radarRealism} onChange={(e) => setRadarRealism(e.target.checked)} />
+          Radar realism (buildings block the radar)
+        </label>
+      )}
       <label className="flex flex-col gap-1 text-xs text-slate-600">
         Turn limit
         <input

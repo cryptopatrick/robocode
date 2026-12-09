@@ -131,6 +131,9 @@ fn robots_and_field(battle: &Battle) -> String {
         field.width, field.height
     );
     let _ = write!(out, r#","bullets":"{}""#, battle.bullet_mode().name());
+    if battle.radar_realism() {
+        out.push_str(r#","radar_realism":true"#);
+    }
     if !battle.tanks().is_empty() {
         let tanks: Vec<String> = battle
             .tanks()
