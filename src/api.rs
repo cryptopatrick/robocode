@@ -61,6 +61,9 @@ pub struct Status {
     pub gun_cooling_rate: f64,
     /// How fast this battle's bullets fly.
     pub bullet_mode: crate::rules::BulletMode,
+    /// The fastest you can drive this battle, in pixels per turn: 8 in classic
+    /// Robocode, about 2.6 at the realistic 70 km/h (see `TankSpeed`).
+    pub top_speed: f64,
 }
 
 /// Your radar swept over another robot.

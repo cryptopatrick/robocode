@@ -84,6 +84,11 @@ fn main() {
         Some("arcade") => robocode::BulletMode::Arcade,
         Some(other) => die(format!("unknown bullet mode {other}; choose realistic or arcade")),
     };
+    // classic (Robocode's 8 px/turn), realistic (70 km/h, the default) or a top speed in km/h
+    let tank_speed = match arg(&args, "--tank-speed") {
+        None => robocode::TankSpeed::default(),
+        Some(s) => s.parse::<robocode::TankSpeed>().unwrap_or_else(|e| die(e)),
+    };
     // The map: the fixed city (`--arena urban`), your own buildings (`--buildings`), or none.
     let terrain = if let Some(text) = arg(&args, "--buildings") {
         Terrain { buildings: parse_buildings(&text), roads: Vec::new() }
@@ -111,6 +116,7 @@ fn main() {
     let config = BattleConfig {
         battlefield: Battlefield::new(w, h),
         bullet_mode,
+        tank_speed,
         ..BattleConfig::default()
     };
     let spawns = match arg(&args, "--spawns") {

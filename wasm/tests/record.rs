@@ -1,4 +1,4 @@
-use robocode::BulletMode;
+use robocode::{BulletMode, TankSpeed};
 use robocode_wasm::{BattleSpec, record_battle};
 use serde_json::Value;
 
@@ -13,6 +13,7 @@ fn spec(robots: &[&str]) -> BattleSpec {
         // Arcade: the fingerprint and live-stream tests predate bullet modes.
         bullets: BulletMode::Arcade,
         radar_realism: false,
+        tank_speed: TankSpeed::Classic,
     }
 }
 
@@ -119,13 +120,13 @@ fn fnv1a(s: &str) -> u64 {
 fn recording_fingerprint_is_unchanged() {
     let json = record_battle(&spec(&["SafeShooter", "Spinner"])).unwrap();
     // Open arena: identical to 0.5.0 apart from `"version"` and the
-    // `"bullets"` header field (always written since bullet modes), so hash
-    // it as v1 without that field and the fingerprint stays the 0.5.0 one.
-    let as_v1 = json.replacen(r#""version":2"#, r#""version":1"#, 1).replacen(
-        r#","bullets":"arcade""#,
-        "",
-        1,
-    );
+    // `"bullets"` and `"tank_speed"` header fields (always written since
+    // bullet modes and tank speeds), so hash it as v1 without those fields
+    // and the fingerprint stays the 0.5.0 one.
+    let as_v1 = json
+        .replacen(r#""version":2"#, r#""version":1"#, 1)
+        .replacen(r#","bullets":"arcade""#, "", 1)
+        .replacen(r#","tank_speed":"classic""#, "", 1);
     assert_eq!((as_v1.len(), fnv1a(&as_v1)), (716_414, 0xa87d_8e29_504d_8bfd));
 }
 
@@ -145,6 +146,7 @@ fn live_battle_streams_the_same_battle() {
         "",
         "arcade",
         false,
+        "classic",
     )
     .unwrap();
     let header: Value = serde_json::from_str(&live.header()).unwrap();
@@ -230,6 +232,7 @@ fn run_battle_passes_tanks() {
         "merkava,k2",
         "",
         false,
+        "",
     )
     .unwrap();
     assert!(json.contains(r#""tanks":["merkava","k2"]"#));
@@ -242,6 +245,7 @@ fn run_battle_passes_tanks() {
         "",
         "",
         false,
+        "",
     )
     .unwrap();
     assert!(!none.contains("\"tanks\""));
@@ -259,6 +263,7 @@ fn run_battle_passes_bullets() {
             "",
             bullets,
             false,
+            "",
         )
     };
     assert!(run("arcade").unwrap().contains(r#""bullets":"arcade""#));
@@ -288,4 +293,27 @@ fn radar_realism_is_recorded_and_needs_the_urban_map() {
         record_battle(&no_map).unwrap_err(),
         "radar realism needs the urban map"
     );
+}
+
+#[test]
+fn run_battle_passes_tank_speed() {
+    let run = |speed: &str| {
+        robocode_wasm::run_battle_native(
+            "SafeShooter,Spinner",
+            800.0,
+            600.0,
+            10,
+            false,
+            "",
+            "",
+            false,
+            speed,
+        )
+    };
+    // Empty means realistic.
+    assert!(run("").unwrap().contains(r#""tank_speed":"realistic""#));
+    assert!(run("classic").unwrap().contains(r#""tank_speed":"classic""#));
+    assert!(run("100").unwrap().contains(r#""tank_speed":100"#));
+    assert!(run("warp").is_err());
+    assert!(run("500").is_err());
 }

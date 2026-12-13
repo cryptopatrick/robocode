@@ -70,6 +70,9 @@ export function bulletMode(rec: Pick<Recording, 'bullets'>): BulletMode {
   return rec.bullets === 'realistic' ? 'realistic' : 'arcade';
 }
 
+/** How fast tanks may drive: a named mode or a top speed in km/h. */
+export type TankSpeed = 'realistic' | 'classic' | number;
+
 export interface Recording {
   format: 'roboverus-recording';
   version: 1 | 2;
@@ -93,6 +96,8 @@ export interface Recording {
   bullets?: BulletMode;
   /** True when buildings blocked the radar. Absent means off (only written when on). */
   radar_realism?: boolean;
+  /** How fast tanks could drive. Absent in recordings made before tank speeds: those are classic. */
+  tank_speed?: TankSpeed;
   turns: TurnSnapshot[];
   decisions: (Decision | null)[][];
   outcome: { winner: number | null; turns: number; energies: number[] };
@@ -129,6 +134,14 @@ export function parseRecording(text: string): Recording {
   }
   if (rec.bullets !== undefined && rec.bullets !== 'realistic' && rec.bullets !== 'arcade') {
     throw new Error(`Unknown bullet mode ${String(rec.bullets)}`);
+  }
+  if (
+    rec.tank_speed !== undefined &&
+    rec.tank_speed !== 'realistic' &&
+    rec.tank_speed !== 'classic' &&
+    !(typeof rec.tank_speed === 'number' && rec.tank_speed >= 1 && rec.tank_speed <= 216)
+  ) {
+    throw new Error(`Unknown tank speed ${String(rec.tank_speed)}`);
   }
   return rec as Recording;
 }

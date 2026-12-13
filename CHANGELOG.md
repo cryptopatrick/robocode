@@ -1,6 +1,11 @@
 # Changelog
 
 ## Unreleased
+ - *Breaking* **Realistic tank speed is the default everywhere**: tanks top out at 70 km/h (about 2.59 px per turn) instead of Robocode's 8 px per turn (216 km/h), so every battle's results change. Acceleration, deceleration and turn rates are unchanged. Choose with `cargo robocode battle --tank-speed classic|realistic|<km/h>` (1 to 216), the viewer's *Tank speed* picker, `robocheck battle --tank-speed`, or `BattleConfig::tank_speed`.
+ - **Tank speeds**: new `TankSpeed { Classic, Realistic, Kmh(f64) }` (default `Realistic`, with `top_speed()`, `kmh()`, `FromStr` and `Display`), and `rules::kmh_to_px_per_turn`.
+ - Recording header: `"tank_speed"` (`"classic"`, `"realistic"` or km/h as a number), always written. The recording version stays 2. Older recordings have no field and drove at classic speed.
+ - *Breaking* `BattleConfig` has a new field `tank_speed`, `api::Status` a new field `top_speed`, and the wasm `run_battle` and `LiveBattle` take a new last argument `tank_speed` (empty means realistic).
+ - *Compatibility* A classic battle is identical to before, apart from the header's new `"tank_speed"` field. Library users who need Robocode physics should set `tank_speed: TankSpeed::Classic` (with `bullet_mode: BulletMode::Arcade`).
  - *Breaking* **Radar realism is now opt-in**: buildings block the radar only with `cargo robocode battle --urban --radar-realism`, the viewer's *Radar realism* toggle (shown once *Urban* is ticked) or `BattleConfig::radar_realism: true`. It is off by default, so urban battles now let the radar see through buildings, as in Robocode, and their results change. The centre-line rule itself is unchanged. `--radar-realism` without `--urban` is a usage error (exit 2).
  - The recorded `beam` follows the setting: cut off at buildings with radar realism, the full swept sector without it.
  - Recording header: optional `"radar_realism": true`, written only when on. The recording version stays 2. Older urban recordings have no field but were made with buildings blocking the radar; viewers only draw the recorded beam, so they replay as before.

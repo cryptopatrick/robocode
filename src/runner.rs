@@ -47,6 +47,7 @@ fn status_of(
         battlefield_height: config.battlefield.height,
         gun_cooling_rate: config.gun_cooling_rate,
         bullet_mode: config.bullet_mode,
+        top_speed: config.tank_speed.top_speed(),
     }
 }
 
@@ -407,6 +408,11 @@ impl Battle {
     /// How fast this battle's bullets fly.
     pub fn bullet_mode(&self) -> crate::rules::BulletMode {
         self.state.config.bullet_mode
+    }
+
+    /// How fast this battle's tanks may drive.
+    pub fn tank_speed(&self) -> crate::rules::TankSpeed {
+        self.state.config.tank_speed
     }
 
     /// Whether buildings block this battle's radar scans.

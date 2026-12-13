@@ -113,3 +113,36 @@ describe('NewBattle radar realism', () => {
     expect(onRun).toHaveBeenLastCalledWith(expect.objectContaining({ urban: false, radarRealism: false }));
   });
 });
+
+describe('NewBattle tank speed', () => {
+  const setup = (onRun = vi.fn()) => {
+    render(<NewBattle names={['A', 'B']} onRun={onRun} sizeOf={sizeOf} ratios={Object.keys(sizes)} />);
+    return onRun;
+  };
+
+  it('defaults to realistic, with no km/h field', () => {
+    const onRun = setup();
+    expect((screen.getByLabelText('Tank speed') as HTMLSelectElement).value).toBe('realistic');
+    expect(screen.queryByLabelText(/Top speed/)).toBeNull();
+    fireEvent.click(screen.getByText('Run battle'));
+    expect(onRun).toHaveBeenCalledWith(expect.objectContaining({ tankSpeed: 'realistic' }));
+  });
+
+  it('classic reaches onRun', () => {
+    const onRun = setup();
+    fireEvent.change(screen.getByLabelText('Tank speed'), { target: { value: 'classic' } });
+    fireEvent.click(screen.getByText('Run battle'));
+    expect(onRun).toHaveBeenCalledWith(expect.objectContaining({ tankSpeed: 'classic' }));
+  });
+
+  it('custom sends the km/h; the form refuses more than 216', () => {
+    const onRun = setup();
+    fireEvent.change(screen.getByLabelText('Tank speed'), { target: { value: 'custom' } });
+    fireEvent.change(screen.getByLabelText(/Top speed/), { target: { value: '45' } });
+    fireEvent.click(screen.getByText('Run battle'));
+    expect(onRun).toHaveBeenLastCalledWith(expect.objectContaining({ tankSpeed: 45 }));
+    fireEvent.change(screen.getByLabelText(/Top speed/), { target: { value: '900' } });
+    fireEvent.click(screen.getByText('Run battle'));
+    expect(onRun).toHaveBeenCalledTimes(1);
+  });
+});

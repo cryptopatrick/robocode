@@ -22,6 +22,8 @@ pub struct BattleConfig {
     /// Buildings block the radar (centre-line rule). Off by default: the radar
     /// sees through buildings, as in Robocode. Does nothing without buildings.
     pub radar_realism: bool,
+    /// How fast tanks may drive. Realistic (70 km/h) by default.
+    pub tank_speed: rules::TankSpeed,
 }
 
 impl Default for BattleConfig {
@@ -31,6 +33,7 @@ impl Default for BattleConfig {
             gun_cooling_rate: rules::GUN_COOLING_RATE,
             bullet_mode: rules::BulletMode::default(),
             radar_realism: false,
+            tank_speed: rules::TankSpeed::default(),
         }
     }
 }
@@ -101,6 +104,7 @@ impl BattleState {
                     &mut self.robots[idx],
                     self.config.battlefield,
                     &self.terrain.buildings,
+                    self.config.tank_speed.top_speed(),
                 );
                 if wall_collision {
                     let id = self.robots[idx].id;
@@ -659,13 +663,15 @@ fn apply_movement(
     robot: &mut RobotState,
     battlefield: Battlefield,
     buildings: &[Rect],
+    top_speed: f64,
 ) -> bool {
     if !robot.alive {
         robot.velocity = 0.0;
         robot.control.distance_remaining = 0.0;
         return false;
     }
-    let cap = robot.control.max_velocity;
+    // The robot's own cap (`set_max_velocity`), within the battle's top speed.
+    let cap = robot.control.max_velocity.min(top_speed);
     let desired_velocity =
         desired_velocity(robot.control.distance_remaining).clamp(-cap, cap);
     robot.velocity = adjust_velocity(robot.velocity, desired_velocity);

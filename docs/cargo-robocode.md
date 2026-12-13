@@ -24,6 +24,8 @@ cargo robocode battle hunter.rs --live --tps max               # live, as fast a
 cargo robocode battle hunter.rs --urban                         # fight on the city map (buildings block tanks and bullets)
 cargo robocode battle hunter.rs --urban --radar-realism         # ...and buildings block the radar too (needs --urban)
 cargo robocode battle hunter.rs --bullets arcade                # classic Robocode bullet speed (default: realistic)
+cargo robocode battle hunter.rs --tank-speed classic            # Robocode's 8 px/turn (216 km/h); default: realistic (70 km/h)
+cargo robocode battle hunter.rs --tank-speed 40                 # or any top speed from 1 to 216 km/h
 cargo robocode battle hunter.rs --output battle.json --no-open   # just save the recording
 cargo robocode battle hunter.rs --no-open --glb battle.glb      # save the battle as a 3D scene
 cargo robocode export battle.json --glb battle.glb             # turn a saved recording into a 3D scene

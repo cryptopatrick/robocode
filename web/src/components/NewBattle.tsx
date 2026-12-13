@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { RATIOS, ratioSize } from '../wasm';
-import type { BulletMode } from '../recording';
+import type { BulletMode, TankSpeed } from '../recording';
 import { TANKS, TANK_IDS, defaultTank, type TankId } from '../tanks/defs';
 
 export interface BattleSetup {
@@ -14,6 +14,8 @@ export interface BattleSetup {
   /** Buildings block the radar. Only ever true with `urban`. */
   radarRealism: boolean;
   bullets: BulletMode;
+  /** Top speed: realistic (70 km/h), classic (Robocode's 216 km/h) or km/h. */
+  tankSpeed: TankSpeed;
 }
 
 const field =
@@ -35,6 +37,8 @@ export default function NewBattle({ names, onRun, sizeOf = ratioSize, ratios = R
   const [urban, setUrban] = useState(false);
   const [radarRealism, setRadarRealism] = useState(false);
   const [bullets, setBullets] = useState<BulletMode>('realistic');
+  const [speedMode, setSpeedMode] = useState<'realistic' | 'classic' | 'custom'>('realistic');
+  const [kmh, setKmh] = useState(100);
 
   const setTank = (i: number, id: TankId) => setTanks(tanks.map((t, j) => (j === i ? id : t)));
 
@@ -46,7 +50,8 @@ export default function NewBattle({ names, onRun, sizeOf = ratioSize, ratios = R
       onSubmit={(e) => {
         e.preventDefault();
         const [width, height] = sizeOf(arena);
-        onRun({ robots, tanks, width, height, maxTurns, urban, radarRealism: urban && radarRealism, bullets });
+        const tankSpeed: TankSpeed = speedMode === 'custom' ? Math.min(216, Math.max(1, kmh)) : speedMode;
+        onRun({ robots, tanks, width, height, maxTurns, urban, radarRealism: urban && radarRealism, bullets, tankSpeed });
       }}
     >
       {robots.map((r, i) => (
@@ -118,6 +123,31 @@ export default function NewBattle({ names, onRun, sizeOf = ratioSize, ratios = R
           <option value="arcade">Arcade</option>
         </select>
       </label>
+      <label className="flex flex-col gap-1 text-xs text-slate-600">
+        Tank speed
+        <select
+          className={field}
+          value={speedMode}
+          onChange={(e) => setSpeedMode(e.target.value as 'realistic' | 'classic' | 'custom')}
+        >
+          <option value="realistic">Realistic (70 km/h)</option>
+          <option value="classic">Classic (216 km/h)</option>
+          <option value="custom">Custom</option>
+        </select>
+      </label>
+      {speedMode === 'custom' && (
+        <label className="flex flex-col gap-1 text-xs text-slate-600">
+          Top speed (km/h)
+          <input
+            className={`${field} w-20 tabular-nums`}
+            type="number"
+            min={1}
+            max={216}
+            value={kmh}
+            onChange={(e) => setKmh(Number(e.target.value))}
+          />
+        </label>
+      )}
       <label className="flex items-center gap-2 text-xs text-slate-600">
         <input type="checkbox" checked={urban} onChange={(e) => setUrban(e.target.checked)} />
         Urban (buildings block tanks and bullets)

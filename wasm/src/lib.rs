@@ -9,7 +9,7 @@ use robocode::recording;
 use robocode::roster;
 use robocode::runner::Battle;
 use robocode::terrain::Terrain;
-use robocode::{Battlefield, BulletMode};
+use robocode::{Battlefield, BulletMode, TankSpeed};
 use wasm_bindgen::prelude::*;
 
 /// Robots that can be picked in the browser.
@@ -30,6 +30,8 @@ pub struct BattleSpec {
     pub bullets: BulletMode,
     /// Buildings block the radar. Needs `urban`.
     pub radar_realism: bool,
+    /// How fast tanks may drive; recorded in the header.
+    pub tank_speed: TankSpeed,
 }
 
 /// Builds the battle described by `spec`, checking it like the viewer does.
@@ -54,6 +56,7 @@ fn build_battle(spec: &BattleSpec) -> Result<Battle, String> {
         battlefield: Battlefield::new(spec.width, spec.height),
         bullet_mode: spec.bullets,
         radar_realism: spec.radar_realism,
+        tank_speed: spec.tank_speed,
         ..BattleConfig::default()
     };
     let mut battle = Battle::new(
@@ -83,6 +86,7 @@ fn spec_from_csv(
     tanks_csv: &str,
     bullets: &str,
     radar_realism: bool,
+    tank_speed: &str,
 ) -> Result<BattleSpec, String> {
     let list = |csv: &str| -> Vec<String> {
         csv.split(',')
@@ -95,6 +99,10 @@ fn spec_from_csv(
         "" => BulletMode::default(),
         b => b.parse::<BulletMode>()?,
     };
+    let tank_speed = match tank_speed.trim() {
+        "" => TankSpeed::default(),
+        t => t.parse::<TankSpeed>()?,
+    };
     Ok(BattleSpec {
         robots: list(robots_csv),
         tanks: list(tanks_csv),
@@ -104,6 +112,7 @@ fn spec_from_csv(
         urban,
         bullets,
         radar_realism,
+        tank_speed,
     })
 }
 
@@ -127,6 +136,7 @@ impl LiveBattle {
         tanks_csv: &str,
         bullets: &str,
         radar_realism: bool,
+        tank_speed: &str,
     ) -> Result<LiveBattle, JsError> {
         Self::create(
             robots_csv,
@@ -137,6 +147,7 @@ impl LiveBattle {
             tanks_csv,
             bullets,
             radar_realism,
+            tank_speed,
         )
         .map_err(|e| JsError::new(&e))
     }
@@ -183,6 +194,7 @@ impl LiveBattle {
         tanks_csv: &str,
         bullets: &str,
         radar_realism: bool,
+        tank_speed: &str,
     ) -> Result<LiveBattle, String> {
         let spec = spec_from_csv(
             robots_csv,
@@ -193,6 +205,7 @@ impl LiveBattle {
             tanks_csv,
             bullets,
             radar_realism,
+            tank_speed,
         )?;
         Ok(LiveBattle {
             session: LiveSession::new(build_battle(&spec)?, spec.max_turns),
@@ -259,6 +272,7 @@ pub fn run_battle_native(
     tanks_csv: &str,
     bullets: &str,
     radar_realism: bool,
+    tank_speed: &str,
 ) -> Result<String, String> {
     record_battle(&spec_from_csv(
         robots_csv,
@@ -269,13 +283,15 @@ pub fn run_battle_native(
         tanks_csv,
         bullets,
         radar_realism,
+        tank_speed,
     )?)
 }
 
 /// Runs a battle; `robots_csv` is a comma-separated list of robot names and
 /// `tanks_csv` one of tank ids (empty for none). `bullets` is `"realistic"` or
 /// `"arcade"`; empty means realistic. `radar_realism` makes buildings block
-/// the radar and needs `urban`.
+/// the radar and needs `urban`. `tank_speed` is `"realistic"`, `"classic"`
+/// or a top speed in km/h; empty means realistic.
 /// Throws a JS `Error` with a readable message if the setup is invalid.
 #[allow(clippy::too_many_arguments)]
 #[wasm_bindgen]
@@ -288,6 +304,7 @@ pub fn run_battle(
     tanks_csv: &str,
     bullets: &str,
     radar_realism: bool,
+    tank_speed: &str,
 ) -> Result<String, JsError> {
     run_battle_native(
         robots_csv,
@@ -298,6 +315,7 @@ pub fn run_battle(
         tanks_csv,
         bullets,
         radar_realism,
+        tank_speed,
     )
     .map_err(|e| JsError::new(&e))
 }

@@ -96,6 +96,90 @@ impl std::str::FromStr for BulletMode {
     }
 }
 
+/// Pixels per metre: the scale of the urban map and the 3D export.
+pub const PX_PER_METRE: f64 = 4.0;
+/// Turns per second of battle time: the viewer's default speed.
+pub const TURNS_PER_SECOND: f64 = 30.0;
+/// The realistic top speed in km/h: a main battle tank on a road.
+pub const REALISTIC_TOP_SPEED_KMH: f64 = 70.0;
+/// The highest custom top speed in km/h: classic Robocode's 8 px per turn.
+pub const MAX_TOP_SPEED_KMH: f64 = 216.0;
+/// The lowest custom top speed in km/h.
+pub const MIN_TOP_SPEED_KMH: f64 = 1.0;
+
+/// A speed in km/h as pixels per turn ([`PX_PER_METRE`], [`TURNS_PER_SECOND`]).
+pub fn kmh_to_px_per_turn(kmh: f64) -> f64 {
+    kmh / 3.6 * PX_PER_METRE / TURNS_PER_SECOND
+}
+
+/// How fast tanks may drive (see `docs/robot-api.md`).
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum TankSpeed {
+    /// Robocode-identical: [`MAX_VELOCITY`], 8 px per turn (216 km/h).
+    Classic,
+    /// [`REALISTIC_TOP_SPEED_KMH`]; a documented deviation from Robocode.
+    Realistic,
+    /// A top speed in km/h, from [`MIN_TOP_SPEED_KMH`] to [`MAX_TOP_SPEED_KMH`].
+    Kmh(f64),
+}
+
+// Manual, not derived, like `BulletMode`.
+#[allow(clippy::derivable_impls)]
+impl Default for TankSpeed {
+    fn default() -> Self {
+        TankSpeed::Realistic
+    }
+}
+
+impl TankSpeed {
+    /// The top speed in km/h.
+    pub fn kmh(self) -> f64 {
+        match self {
+            TankSpeed::Classic => MAX_TOP_SPEED_KMH,
+            TankSpeed::Realistic => REALISTIC_TOP_SPEED_KMH,
+            TankSpeed::Kmh(k) => k.clamp(MIN_TOP_SPEED_KMH, MAX_TOP_SPEED_KMH),
+        }
+    }
+
+    /// The top speed in pixels per turn, at most [`MAX_VELOCITY`].
+    pub fn top_speed(self) -> f64 {
+        match self {
+            TankSpeed::Classic => MAX_VELOCITY,
+            other => kmh_to_px_per_turn(other.kmh()).min(MAX_VELOCITY),
+        }
+    }
+}
+
+impl std::fmt::Display for TankSpeed {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            TankSpeed::Classic => f.write_str("classic"),
+            TankSpeed::Realistic => f.write_str("realistic"),
+            TankSpeed::Kmh(k) => write!(f, "{k}"),
+        }
+    }
+}
+
+impl std::str::FromStr for TankSpeed {
+    type Err = String;
+    fn from_str(s: &str) -> Result<Self, Self::Err> {
+        match s {
+            "classic" => Ok(TankSpeed::Classic),
+            "realistic" => Ok(TankSpeed::Realistic),
+            other => other
+                .parse::<f64>()
+                .ok()
+                .filter(|k| (MIN_TOP_SPEED_KMH..=MAX_TOP_SPEED_KMH).contains(k))
+                .map(TankSpeed::Kmh)
+                .ok_or_else(|| {
+                    format!(
+                        "unknown tank speed {other:?} (expected classic, realistic or a top speed of 1 to 216 km/h)"
+                    )
+                }),
+        }
+    }
+}
+
 /// Converts bullet power to travel speed in pixels per turn.
 pub fn bullet_speed(power: f64, mode: BulletMode) -> f64 {
     match mode {
