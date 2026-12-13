@@ -131,6 +131,15 @@ fn robots_and_field(battle: &Battle) -> String {
         field.width, field.height
     );
     let _ = write!(out, r#","bullets":"{}""#, battle.bullet_mode().name());
+    match battle.tank_speed() {
+        crate::rules::TankSpeed::Kmh(_) => {
+            let _ =
+                write!(out, r#","tank_speed":{}"#, battle.tank_speed().kmh());
+        }
+        named => {
+            let _ = write!(out, r#","tank_speed":"{named}""#);
+        }
+    }
     if battle.radar_realism() {
         out.push_str(r#","radar_realism":true"#);
     }

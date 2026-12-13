@@ -22,6 +22,8 @@ struct Cli {
     command: Command,
 }
 
+// Parsed once at start-up, so the size of `Battle` doesn't matter.
+#[allow(clippy::large_enum_variant)]
 #[derive(Subcommand)]
 enum Command {
     /// List the built-in robots you can battle against.
@@ -75,6 +77,9 @@ enum Command {
         /// Bullet speed: "realistic" (fast, 300 px/turn) or "arcade" (classic Robocode: 20 - 3 x power).
         #[arg(long, default_value = "realistic")]
         bullets: String,
+        /// Tank top speed: "realistic" (70 km/h), "classic" (Robocode's 8 px/turn, 216 km/h) or a top speed in km/h (1-216).
+        #[arg(long, value_name = "SPEED", default_value = "realistic")]
+        tank_speed: String,
         /// Live speed: turns per second (1-1000) or "max".
         #[arg(long, default_value = "30")]
         tps: String,
@@ -190,6 +195,7 @@ fn main() -> ExitCode {
             urban,
             radar_realism,
             bullets,
+            tank_speed,
             tps,
             robocode_path,
         } => {
@@ -223,6 +229,7 @@ fn main() -> ExitCode {
                         urban,
                         radar_realism,
                         bullets,
+                        tank_speed,
                         output,
                         verbose,
                         robocode_path,

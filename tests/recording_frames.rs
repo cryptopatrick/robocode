@@ -6,7 +6,11 @@ use robocode::runner::Battle;
 
 /// Pinned to arcade: these tests assume classic Robocode bullet speed.
 fn arcade() -> BattleConfig {
-    BattleConfig { bullet_mode: BulletMode::Arcade, ..BattleConfig::default() }
+    BattleConfig {
+        bullet_mode: BulletMode::Arcade,
+        tank_speed: robocode::TankSpeed::Classic,
+        ..BattleConfig::default()
+    }
 }
 
 fn duel() -> Battle {
@@ -41,7 +45,7 @@ fn header_is_a_v2_object() {
     let h = recording::header_json(&duel());
     assert_eq!(
         h,
-        r#"{"format":"roboverus-recording","version":2,"robots":[{"id":0,"name":"SafeShooter"},{"id":1,"name":"Spinner"}],"battlefield":{"width":800,"height":600},"bullets":"arcade"}"#
+        r#"{"format":"roboverus-recording","version":2,"robots":[{"id":0,"name":"SafeShooter"},{"id":1,"name":"Spinner"}],"battlefield":{"width":800,"height":600},"bullets":"arcade","tank_speed":"classic"}"#
     );
 }
 
@@ -108,13 +112,13 @@ fn open_arena_frames_have_no_beam() {
     let json = recording::record(battle, 50);
     assert!(!json.contains("beam"));
     let fixture = include_str!("fixtures/open_arena_0_5_0.json");
-    // The 0.5.0 fixture predates the "bullets" header field, which new
-    // recordings always write. Compare without it (and with the old version).
-    let json = json.replacen(r#""version":2"#, r#""version":1"#, 1).replacen(
-        r#","bullets":"arcade""#,
-        "",
-        1,
-    );
+    // The 0.5.0 fixture predates the "bullets" and "tank_speed" header
+    // fields, which new recordings always write. Compare without them (and
+    // with the old version).
+    let json = json
+        .replacen(r#""version":2"#, r#""version":1"#, 1)
+        .replacen(r#","bullets":"arcade""#, "", 1)
+        .replacen(r#","tank_speed":"classic""#, "", 1);
     assert_eq!(json, fixture);
 }
 

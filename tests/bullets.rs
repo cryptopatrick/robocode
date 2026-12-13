@@ -108,18 +108,18 @@ fn arcade_outcomes_unchanged() {
     // Pinned to arcade: the 0.5.0 fixture is a classic-speed battle.
     let config = BattleConfig {
         bullet_mode: BulletMode::Arcade,
+        tank_speed: robocode::TankSpeed::Classic,
         ..BattleConfig::default()
     };
     let battle = Battle::new(config, &roster::spawns(2, 800.0, 600.0), robots);
     let json = recording::record(battle, 50);
     let fixture = include_str!("fixtures/open_arena_0_5_0.json");
-    // The 0.5.0 fixture predates the version bump and the "bullets" header
-    // field; compare without them.
-    let json = json.replacen(r#""version":2"#, r#""version":1"#, 1).replacen(
-        r#","bullets":"arcade""#,
-        "",
-        1,
-    );
+    // The 0.5.0 fixture predates the version bump and the "bullets" and
+    // "tank_speed" header fields; compare without them.
+    let json = json
+        .replacen(r#""version":2"#, r#""version":1"#, 1)
+        .replacen(r#","bullets":"arcade""#, "", 1)
+        .replacen(r#","tank_speed":"classic""#, "", 1);
     assert_eq!(json, fixture);
 }
 

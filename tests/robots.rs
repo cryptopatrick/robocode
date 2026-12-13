@@ -204,7 +204,11 @@ use robocode::robots::Circler;
 
 /// Pinned to arcade: these tests assume classic Robocode bullet speed.
 fn arcade() -> BattleConfig {
-    BattleConfig { bullet_mode: BulletMode::Arcade, ..BattleConfig::default() }
+    BattleConfig {
+        bullet_mode: BulletMode::Arcade,
+        tank_speed: robocode::TankSpeed::Classic,
+        ..BattleConfig::default()
+    }
 }
 
 fn status() -> Status {
@@ -228,6 +232,7 @@ fn status() -> Status {
         battlefield_height: 600.0,
         gun_cooling_rate: 0.1,
         bullet_mode: BulletMode::Arcade,
+        top_speed: 8.0,
     }
 }
 

@@ -380,6 +380,50 @@ fn bullets_flag_picks_the_mode_and_defaults_to_realistic() {
 }
 
 #[test]
+fn tank_speed_flag_picks_the_speed_and_defaults_to_realistic() {
+    let dir = temp_dir("tank-speed");
+    new_robot(&dir, "bot");
+    let run = |name: &str, extra: &[&str]| {
+        let mut args = vec![
+            "battle",
+            "bot.rs",
+            "--turns",
+            "20",
+            "--output",
+            name,
+            "--no-open",
+        ];
+        args.extend_from_slice(extra);
+        let out = tool(&args, &dir);
+        assert!(out.status.success(), "{}", stderr(&out));
+        std::fs::read_to_string(dir.join(name)).unwrap()
+    };
+    assert!(run("default.json", &[]).contains(r#""tank_speed":"realistic""#));
+    assert!(
+        run("classic.json", &["--tank-speed", "classic"])
+            .contains(r#""tank_speed":"classic""#)
+    );
+    assert!(
+        run("kmh.json", &["--tank-speed", "100"])
+            .contains(r#""tank_speed":100"#)
+    );
+}
+
+#[test]
+fn bad_tank_speed_exits_2() {
+    let dir = temp_dir("tank-speed-bad");
+    new_robot(&dir, "bot");
+    for bad in ["warp", "500"] {
+        let out = tool(
+            &["battle", "bot.rs", "--tank-speed", bad, "--no-open"],
+            &dir,
+        );
+        assert_eq!(out.status.code(), Some(2), "{bad}");
+        assert!(stderr(&out).contains("1 to 216 km/h"), "{}", stderr(&out));
+    }
+}
+
+#[test]
 fn bad_bullets_value_exits_2() {
     let dir = temp_dir("bullets-bad");
     new_robot(&dir, "bot");

@@ -11,7 +11,11 @@ use robocode::{Battlefield, roster};
 
 /// Pinned to arcade: these tests assume classic Robocode bullet speed.
 fn arcade() -> BattleConfig {
-    BattleConfig { bullet_mode: BulletMode::Arcade, ..BattleConfig::default() }
+    BattleConfig {
+        bullet_mode: BulletMode::Arcade,
+        tank_speed: robocode::TankSpeed::Classic,
+        ..BattleConfig::default()
+    }
 }
 
 fn battle(names: &[&str], width: f64, height: f64, urban: bool) -> Battle {

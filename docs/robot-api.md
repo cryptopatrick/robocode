@@ -93,6 +93,7 @@ Read-only facts at the start of the turn:
 - `heading`, `gun_heading`, `radar_heading`;
 - `distance_remaining`, `turn_remaining`, `gun_turn_remaining`, `radar_turn_remaining`;
 - `battlefield_width`, `battlefield_height`, `gun_cooling_rate`.
+- `top_speed`: the fastest you can drive this battle, in px per turn. The battle's tank speed sets it: `TankSpeed::Realistic` (the default: 70 km/h, about 2.59 px per turn), `TankSpeed::Classic` (Robocode's 8 px per turn, 216 km/h) or `TankSpeed::Kmh(k)` (1 to 216 km/h). km/h become px per turn as `km/h / 3.6 × 4 / 30`: the urban map's 4 px per metre at the viewer's 30 turns per second. Acceleration, deceleration and turn rates are Robocode's in every case. `set_max_velocity` still caps you below the top speed.
 - `bullet_mode`: `BulletMode::Realistic` (the default: every bullet flies 300 px per turn, whatever its power) or `BulletMode::Arcade` (Robocode's `20 - 3 * power`). Power still sets damage, gun heat, energy cost and hit bonus in both modes.
 
 If several robots share a name, the battle numbers them like classic RoboCode: `SittingDuck`, `SittingDuck (2)`, ….

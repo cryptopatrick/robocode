@@ -33,6 +33,15 @@ describe('parseRecording', () => {
     expect(parseRecording(JSON.stringify({ ...minimal, bullets: 'arcade' })).bullets).toBe('arcade');
   });
 
+  it('accepts the tank speeds and rejects others', () => {
+    for (const ok of ['realistic', 'classic', 100, 42.5]) {
+      expect(parseRecording(JSON.stringify({ ...minimal, tank_speed: ok })).tank_speed).toBe(ok);
+    }
+    for (const bad of ['warp', 0, 500, '100']) {
+      expect(() => parseRecording(JSON.stringify({ ...minimal, tank_speed: bad }))).toThrow('Unknown tank speed');
+    }
+  });
+
   it('rejects non-JSON', () => {
     expect(() => parseRecording('not json {')).toThrow('Not a JSON file');
   });

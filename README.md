@@ -31,6 +31,8 @@
 
 Bullets fly in one of two modes. **Realistic** (the default) sends every bullet 300 px per turn whatever its power, and a bullet hits the first robot or building along its path. **Arcade** is Robocode's classic `20 - 3 * power`. Power sets damage, gun heat, energy cost and hit bonus in both modes. Pick one with `cargo robocode battle --bullets realistic|arcade`, in the viewer's New battle, or in the library with `BattleConfig { bullet_mode: BulletMode::Arcade, .. }`. Recordings say which mode they used in the `"bullets"` header field; older recordings play as arcade. See `docs/robot-api.md`.
 
+Tanks drive at a **realistic** top speed by default: 70 km/h, about 2.59 px per turn at the urban map's 4 px per metre and 30 turns per second. **Classic** is Robocode's 8 px per turn (216 km/h), and any top speed from 1 to 216 km/h works too. Only the top speed changes; acceleration and turn rates stay Robocode's. Pick it with `cargo robocode battle --tank-speed classic|realistic|<km/h>`, in the viewer's New battle, or with `BattleConfig { tank_speed: TankSpeed::Classic, .. }`. Recordings store it in the `"tank_speed"` header field; older recordings drove at classic speed.
+
 ## Architecture
 
 | Module | What it does |
